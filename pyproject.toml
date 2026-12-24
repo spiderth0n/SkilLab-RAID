@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "skillab-raid"
+version = "0.1.0"
+description = "An interview that learns how a person works, for people who have never used an AI, and turns it into a style-twin seed profile."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "spiderth0n" }]
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.5"]
+
+[project.urls]
+Homepage = "https://github.com/spiderth0n/SkilLab-RAID"
+
+[project.scripts]
+skillab-raid = "skillab_raid.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 140
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

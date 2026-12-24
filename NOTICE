@@ -1,0 +1,6 @@
+SkilLab-RAID
+Copyright (c) 2026 spiderth0n and contributors. Licensed under the MIT License (see LICENSE).
+
+Original code only. src/skillab_raid/hallucination_fix.py is the script of the hallucination-fix skill in
+SkilLab-SKILLS (MIT, same author), kept identical by a test. The style-twin modulator is used from root SkilLab at
+run time and is not copied here.
