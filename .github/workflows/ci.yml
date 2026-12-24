@@ -44,6 +44,7 @@ jobs:
       SKILLAB_ROOT: ${{ github.workspace }}/root
       SKILLAB_VED_PATH: ${{ github.workspace }}/ved
       SKILLAB_SKILLS_PATH: ${{ github.workspace }}/skills
+      SKILLAB_LINGO_PATH: ${{ github.workspace }}/lingo
       SKILLAB_ROUTER_PATH: ${{ github.workspace }}/router
     steps:
       - uses: actions/checkout@v4
@@ -57,8 +58,10 @@ jobs:
         with: { repository: spiderth0n/SkilLab-Ved, ref: SkilLab-Ved-V1, path: ved }
       - uses: actions/checkout@v4
         with: { repository: spiderth0n/SkilLab-SKILLS, ref: SkilLab-SKILLS-V1, path: skills }
+      - uses: actions/checkout@v4
+        with: { repository: spiderth0n/SkilLab-Lingo, ref: SkilLab-Lingo-V1, path: lingo }
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: python -m pip install -e ./router -e ./firebox/sdk/python -e ./firebox/skillab -e ".[dev]"
-      - run: python -m pytest -q -rs tests/test_full_chain.py tests/test_shared_script.py
+      - run: python -m pytest -q -rs tests/test_full_chain.py tests/test_shared_script.py tests/test_own_language.py

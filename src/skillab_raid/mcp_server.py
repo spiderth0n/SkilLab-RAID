@@ -19,7 +19,8 @@ def _tool(name: str, description: str, props: dict[str, Any], required: list[str
 TOOLS = [
     _tool("raid_start", "Start an interview about how a person works. Read 'say' to them word for word. It asks for permission first.",
           {"consent": {"type": "boolean", "description": "true only if the person already agreed"},
-           "threshold": {"type": "number"}, "max_questions": {"type": "integer", "minimum": 1, "maximum": 30}}, []),
+           "threshold": {"type": "number"}, "max_questions": {"type": "integer", "minimum": 1, "maximum": 30},
+           "language": {"type": "string", "description": "hold it in this language, for example Hindi; auto follows the first answer"}}, []),
     _tool("raid_answer", "Pass on what the person said, in their words. Returns the next line to say, and done when it is over.",
           {**_ID, "text": {"type": "string"}}, ["session_id", "text"]),
     _tool("raid_status", "Progress of an interview for the calling program. Do not read it out.", _ID, ["session_id"]),
@@ -32,7 +33,7 @@ TOOLS = [
 
 def call(service: Service, name: str, a: dict[str, Any]) -> Any:
     if name == "raid_start":
-        return service.start(a.get("consent") is True, threshold=a.get("threshold"), max_questions=a.get("max_questions"))
+        return service.start(a.get("consent") is True, threshold=a.get("threshold"), max_questions=a.get("max_questions"), language=a.get("language"))
     if name == "raid_answer":
         return service.answer(a["session_id"], str(a["text"]))
     if name == "raid_status":

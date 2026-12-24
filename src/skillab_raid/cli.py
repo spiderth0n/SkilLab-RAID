@@ -24,7 +24,7 @@ def talk(a: argparse.Namespace) -> int:
     if a.model:
         from .rewrite import from_router
         rewriter = from_router(a.model)
-    iv = Interview(threshold=a.threshold, max_questions=a.max_questions, seed=a.seed, rewriter=rewriter)
+    iv = Interview(threshold=a.threshold, max_questions=a.max_questions, seed=a.seed, rewriter=rewriter, language=a.language)
     lines = iter(Path(a.answers).read_text(encoding="utf-8").splitlines()) if a.answers else None
     print(iv.start(consent=a.yes)["say"])
     while not iv.done:
@@ -64,6 +64,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--max-questions", type=int, default=HARD_CAP)
     p.add_argument("--model", help="reword questions with a Router provider, for example ollama:qwen2.5:1.5b")
     p.add_argument("--seed", type=int, help="repeat the same choice of questions (for tests)")
+    p.add_argument("--language", help="hold it in this language, for example Hindi (needs SkilLab-Lingo); auto follows the first answer")
     p.add_argument("--yes", action="store_true", help="the person has already agreed")
     p = sub.add_parser("serve", help="HTTP API, also what Ved talks to")
     p.add_argument("--host", default="127.0.0.1")

@@ -92,6 +92,12 @@ seed = iv.seed()
 
 It needs no model. `--model ollama:qwen2.5:1.5b` lets one reword the questions through the Router's providers, and a rewrite that adds a single new word is thrown away.
 
+## In the person's own language
+
+With [SkilLab-Lingo](https://github.com/spiderth0n/SkilLab-Lingo/tree/SkilLab-Lingo-V1) installed or checked out next to RAID, the interview runs in Hindi, Hinglish, Spanish, Tamil, Bengali or Arabic. `skillab-raid talk --language Hindi`, `"language": "Hindi"` over HTTP or `language` over MCP picks one. With `SKILLAB_LANGUAGE_ENGINE=on` it follows the language of the first answer instead. The questions are written in that language, and RAID reads the answers as they are, so nothing goes through English. Without Lingo, or with the setting off, nothing changes.
+
+The lines and word lists are Lingo's; RAID only has the hook, in `native.py`.
+
 ## What is kept
 
 RAID asks before the first question, and a no ends it. The answers stay in memory and are never written to disk. Passwords and keys are blanked out before anything reads them. Emails, phone numbers and card numbers become placeholders such as `[EMAIL_1]` at the same moment, and no question ever quotes one. PII Scrubber does that, from SkilLab-Router or from the skill in `skills/`. If RAID finds neither, the interview still runs and its status says `personal_data_checked: false`. What is saved is the style labels, the person's own keywords and the scores, under `~/.skillab/styletwin`. `python -m styletwin revoke raid-interview`, run from root SkilLab, deletes it.
@@ -101,7 +107,8 @@ RAID asks before the first question, and a no ends it. The answers stay in memor
 - A real person. The tests use a scripted shop owner and random answers.
 - Ved's microphone and speaker. The chain test uses Ved's real interview code with typed text.
 - A real VM. The chain test uses Firebox's fake backend, which writes to a folder, because the machine I built this on has no KVM.
-- Languages other than English. The rules only know English.
+- A native speaker. I wrote the lines in the other languages, and nobody who grew up with one has checked them.
+- Rewording with `--model` in another language. It stays off there.
 
 ## Tests
 

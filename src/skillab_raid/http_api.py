@@ -1,11 +1,11 @@
 """Small HTTP API on the standard library.
 
-POST /v1/interviews                  {"consent"?: bool, "threshold"?, "max_questions"?}
+POST /v1/interviews                  {"consent"?: bool, "threshold"?, "max_questions"?, "language"?}
 POST /v1/interviews/{id}/answers     {"text": "..."}
 GET  /v1/interviews/{id}             progress, for programs
 GET  /v1/interviews/{id}/seed        the seed profile, once finished
 DELETE /v1/interviews/{id}           forget the answers
-POST /v1/ved/turn                    {"session_id"?, "text"?} -> {"session_id", "say", "done"}
+POST /v1/ved/turn                    {"session_id"?, "text"?, "language"?} -> {"session_id", "say", "done"}
 POST /v1/check                       a record for Hallucination Fix
 GET  /healthz
 
@@ -68,9 +68,9 @@ def make_server(service: Service, host: str = "127.0.0.1", port: int = 8791) -> 
                 if self.command == "POST":
                     b = self._body()
                     if path == "/v1/interviews":
-                        return self._send(200, service.start(b.get("consent") is True, threshold=b.get("threshold"), max_questions=b.get("max_questions")))
+                        return self._send(200, service.start(b.get("consent") is True, threshold=b.get("threshold"), max_questions=b.get("max_questions"), language=b.get("language")))
                     if path == "/v1/ved/turn":
-                        return self._send(200, service.ved_turn(str(b.get("text") or ""), b.get("session_id")))
+                        return self._send(200, service.ved_turn(str(b.get("text") or ""), b.get("session_id"), b.get("language")))
                     if path == "/v1/check":
                         return self._send(200, service.check(b))
                     if one and one[2] == "/answers":

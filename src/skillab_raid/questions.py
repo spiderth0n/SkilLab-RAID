@@ -26,20 +26,20 @@ def _fill(template: str, pool: list[dict[str, Any]], used: set[str]) -> list[dic
 
 
 def build(topic: Topic, answers: dict[str, str], pool: list[dict[str, Any]], used: set[str], asked: set[str],
-          rng: random.Random, number: int, rewriter: Any = None) -> dict[str, Any]:
+          rng: random.Random, number: int, rewriter: Any = None, follow_ups: tuple[str, ...] = FOLLOW_UPS) -> dict[str, Any]:
     live = [s for s in pool if find_claimable(answers[s["answer_id"]], s["text"]) and not taken_back(answers, s["answer_id"], s["text"])]
     options = [(t, got) for t in topic.anchored if (got := _fill(t, live, used)) is not None]
     plain = [t for t in topic.plain if t not in asked]
     if not options and not plain:
-        plain = [f.replace("{ask}", t) for f in FOLLOW_UPS for t in topic.plain if f.replace("{ask}", t) not in asked] or list(topic.plain)
+        plain = [f.replace("{ask}", t) for f in follow_ups for t in topic.plain if f.replace("{ask}", t) not in asked] or list(topic.plain)
     template, slots = rng.choice(options) if options else (rng.choice(plain), [])
     return _checked(topic.id, topic.phase, template, slots, rng.choice(plain or topic.plain), answers, number, rewriter)
 
 
 def build_conflict(kind: str, phase: str, first: dict[str, Any], second: dict[str, Any], fallback: str,
-                   answers: dict[str, str], number: int) -> dict[str, Any]:
+                   answers: dict[str, str], number: int, wording: str = CONFLICT) -> dict[str, Any]:
     pair = [{**first, "slot": "first"}, {**second, "slot": "second"}]
-    return _checked(f"conflict-{kind}", phase, CONFLICT, pair, fallback, answers, number, None)
+    return _checked(f"conflict-{kind}", phase, wording, pair, fallback, answers, number, None)
 
 
 def _checked(topic_id: str, phase: str, template: str, slots: list[dict[str, Any]], fallback: str, answers: dict[str, str],
