@@ -94,7 +94,7 @@ It needs no model. `--model ollama:qwen2.5:1.5b` lets one reword the questions t
 
 ## What is kept
 
-RAID asks before the first question, and a no ends it. The answers stay in memory and are never written to disk. Passwords and keys are blanked out before anything reads them. What is saved is the style labels, the person's own keywords and the scores, under `~/.skillab/styletwin`. `python -m styletwin revoke raid-interview`, run from root SkilLab, deletes it.
+RAID asks before the first question, and a no ends it. The answers stay in memory and are never written to disk. Passwords and keys are blanked out before anything reads them. Emails, phone numbers and card numbers become placeholders such as `[EMAIL_1]` at the same moment, and no question ever quotes one. PII Scrubber does that, from SkilLab-Router or from the skill in `skills/`. If RAID finds neither, the interview still runs and its status says `personal_data_checked: false`. What is saved is the style labels, the person's own keywords and the scores, under `~/.skillab/styletwin`. `python -m styletwin revoke raid-interview`, run from root SkilLab, deletes it.
 
 ## What I haven't tested
 

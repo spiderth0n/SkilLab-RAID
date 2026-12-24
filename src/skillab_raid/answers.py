@@ -81,6 +81,10 @@ SKIP = re.compile(r"^\W*(?:skip|pass|next|no|none|nope|nothing|not really|i don'
 STOP = re.compile(r"^\W*(?:stop|enough|that'?s enough|i'?m done|finish|quit|end|stop (?:here|now|please))\W*$", re.I)
 
 
+# what the audit log and PII Scrubber leave in place of a secret or of personal data. It is never quoted back.
+_PLACEHOLDER = re.compile(r"\[(?:REDACTED|[A-Z]+_\d+)\]")
+
+
 def _slot(slot: str, answer_id: str, text: str, start: int, end: int) -> dict[str, Any]:
     return {"slot": slot, "text": text[start:end], "answer_id": answer_id, "start": start, "end": end}
 
@@ -99,7 +103,7 @@ def slots(answer_id: str, text: str) -> list[dict[str, Any]]:
     spans += [m.span(1) for m in _MEANS.finditer(text) if m.group(1).lower() not in _FILLER]
     tools = [(s["start"], s["end"]) for s in out]
     for s, e in dict.fromkeys(spans):
-        if claimable(text, s, e) and len(text[s:e].split()) <= 3 and not any(a <= s < b for a, b in tools):
+        if claimable(text, s, e) and not _PLACEHOLDER.search(text[s:e]) and len(text[s:e].split()) <= 3 and not any(a <= s < b for a, b in tools):
             out.append(_slot("term", answer_id, text, s, e))
     for m in _FIRST_PERSON.finditer(text):
         s, e = m.span()
@@ -108,7 +112,7 @@ def slots(answer_id: str, text: str) -> list[dict[str, Any]]:
             e = s + len(" ".join(words[:12])) if text[s:e].startswith(" ".join(words[:12])) else e
             tail = re.search(r"\s+(?:and|or|the|a|an|to|of|in|on|with|for|my|then|so|because|if|when|who|that|by|before|after|from|until|but|which|where|is|at)$", text[s:e], re.I)
             e = s + tail.start() if tail else e
-        if len(text[s:e].split()) >= 4 and '"' not in text[s:e] and claimable(text, s, e) and "[REDACTED]" not in text[s:e]:
+        if len(text[s:e].split()) >= 4 and '"' not in text[s:e] and claimable(text, s, e) and not _PLACEHOLDER.search(text[s:e]):
             out.append(_slot("quote", answer_id, text, s, len(text[:e].rstrip())))
             break
     return out

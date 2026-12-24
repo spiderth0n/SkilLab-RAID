@@ -59,6 +59,7 @@ class Interview:
         self._settled: set[str] = set()
         self._skips = 0
         self._seed: dict[str, Any] | None = None
+        self.personal_data_checked: bool | None = None      # None until the first answer; False: PII Scrubber was not found
 
     # ------------------------------------------------------------------ talking
     @property
@@ -118,7 +119,7 @@ class Interview:
 
     # ------------------------------------------------------------------ learning
     def _learn(self, text: str) -> None:
-        text = styletwin().capture.boundary.redact_text(text)
+        text, self.personal_data_checked = styletwin().capture.boundary.redact_personal(text)
         q, topic = self.questions[-1], self._topic
         assert topic is not None
         aid, skipped = f"a{len(self.answers) + 1}", bool(read.SKIP.match(text))
@@ -184,7 +185,7 @@ class Interview:
         """For the program that runs RAID, not for the voice in front: Ved never gets this."""
         return {"session_id": self.id, "status": self.state, "phase": self.phase, "answers": len(self.answers), "by_phase": dict(self.count),
                 "confidence": self.confidence.overall, "by_dimension": self.confidence.by_dimension(), "threshold": self.threshold,
-                "stop_reason": self.stop_reason, "note": "RAID's own stopping estimate, not the official proficiency score",
+                "stop_reason": self.stop_reason, "personal_data_checked": self.personal_data_checked, "note": "RAID's own stopping estimate, not the official proficiency score",
                 "next_options": self._reply("")["next_options"]}
 
     def seed(self) -> dict[str, Any]:
