@@ -89,6 +89,16 @@ def test_an_invented_slot_falls_back_to_the_plain_question():
     assert fix_question(ok, a)[0]["text"] == "You mentioned \"notebook\". What do you put in it?"
 
 
+def test_plain_sentences_are_enough():
+    rep = fix({"answers": ["I use a notebook. My sister uses QuickBooks."],
+               "questions": ["You mentioned a notebook. What do you write in it?", "How do you use QuickBooks?"],
+               "seed": {"personal_keywords": ["notebook", "Salesforce"]}})
+    assert [q["text"] for q in rep["questions"]] == ["You mentioned a notebook. What do you write in it?"]
+    assert rep["seed"]["personal_keywords"] == ["notebook"] and rep["verdict"] == "quarantined"
+    with pytest.raises(ValueError):
+        fix({"answers": [3]})
+
+
 def test_seed_with_invented_content_is_quarantined():
     from skillab_raid.answers import signals
 
