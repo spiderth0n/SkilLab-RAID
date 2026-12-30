@@ -112,7 +112,7 @@ Over HTTP it is `POST /v1/resume-decryptor` with `{"authorized": true, "text": "
 
 ## In the person's own language
 
-With [SkilLab-Lingo](https://github.com/spiderth0n/SkilLab-Lingo/tree/SkilLab-Lingo-V1) installed or checked out next to RAID, the interview runs in Hindi, Hinglish, Spanish, Tamil, Bengali or Arabic. `skillab-raid talk --language Hindi`, `"language": "Hindi"` over HTTP or `language` over MCP picks one. With `SKILLAB_LANGUAGE_ENGINE=on` it follows the language of the first answer instead. The questions are written in that language, and RAID reads the answers as they are, so nothing goes through English. Without Lingo, or with the setting off, nothing changes.
+With [SkilLab-Lingo](https://github.com/spiderth0n/SkilLab-Lingo/tree/SkilLab-Lingo-V1) installed or checked out next to RAID, the interview can run in Hindi, Spanish, Tamil or Arabic, and in Bengali or Hinglish only when you name that language. `skillab-raid talk --language Hindi`, `"language": "Hindi"` over HTTP or `language` over MCP picks one. With `SKILLAB_LANGUAGE_ENGINE=on` it follows the language of the first answer instead, but it does not switch automatically to Bengali or Hinglish, which are recognized but not supported yet. The questions are written in that language, and RAID reads the answers as they are, so nothing goes through English. Without Lingo, or with the setting off, nothing changes.
 
 The lines and word lists are Lingo's; RAID only has the hook, in `native.py`.
 
