@@ -26,6 +26,13 @@ TOOLS = [
     _tool("raid_status", "Progress of an interview for the calling program. Do not read it out.", _ID, ["session_id"]),
     _tool("raid_seed", "The finished seed profile: style profile, proficiency vector, personal keywords and confidence score.", _ID, ["session_id"]),
     _tool("raid_forget", "Forget an interview's answers.", _ID, ["session_id"]),
+    _tool("raid_resume_decryptor", "Resume Decryptor: turn a resume into a style-twin seed profile, reading only the public links listed on it. "
+          "Set authorized true only after the requester confirmed they are authorized to process this resume.",
+          {"authorized": {"type": "boolean", "description": "true only if the requester confirmed they are authorized to process this resume"},
+           "text": {"type": "string", "description": "the resume text"},
+           "content_base64": {"type": "string", "description": "a PDF, DOCX or text resume, base64"},
+           "filename": {"type": "string"}, "fetch": {"type": "boolean", "description": "read the listed public links (default false)"},
+           "pages": {"type": "object", "description": "listed link -> page text you already have"}}, []),
     _tool("raid_check", "Hallucination Fix: check questions and a seed profile against the person's answers; corrects or quarantines.",
           {"record": {"type": "object", "description": "{answers, questions, seed}"}}, ["record"]),
 ]
@@ -42,6 +49,13 @@ def call(service: Service, name: str, a: dict[str, Any]) -> Any:
         return service.seed(a["session_id"])
     if name == "raid_forget":
         return service.forget(a["session_id"])
+    if name == "raid_resume_decryptor":
+        from . import resume_decryptor as rd
+        if a.get("authorized") is not True:
+            return {"status": "needs_authorization", "say": rd.ask_text(), "next_options": rd.NEXT_ASK}
+        data = rd.from_base64(a["content_base64"]) if a.get("content_base64") else str(a.get("text") or "")
+        return rd.decrypt(data, authorized=True, fetch=a.get("fetch") is True, filename=str(a.get("filename") or ""),
+                          pages=a.get("pages") if isinstance(a.get("pages"), dict) else None)
     if name == "raid_check":
         return service.check(a["record"])
     raise ValueError(f"unknown tool {name}")

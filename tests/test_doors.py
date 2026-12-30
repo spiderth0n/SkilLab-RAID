@@ -83,7 +83,7 @@ def test_mcp(shop):
         return res["isError"], (res["content"][0]["text"] if res["isError"] else json.loads(res["content"][0]["text"]))
 
     assert ask("initialize")["result"]["serverInfo"]["name"] == "skillab-raid"
-    assert len(ask("tools/list")["result"]["tools"]) == len(TOOLS) == 6
+    assert len(ask("tools/list")["result"]["tools"]) == len(TOOLS) == 7
     r = tool("raid_start", consent=True)[1]
     sid = r["session_id"]
     assert tool("raid_seed", session_id=sid)[0]
