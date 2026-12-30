@@ -7,3 +7,8 @@ build/
 dist/
 .pytest_cache/
 .ruff_cache/
+
+# Local secrets and settings: never commit these
+.env
+.env.*
+!.env.example

@@ -112,7 +112,7 @@ Over HTTP it is `POST /v1/resume-decryptor` with `{"authorized": true, "text": "
 
 ## In the person's own language
 
-With [SkilLab-Lingo](https://github.com/spiderth0n/SkilLab-Lingo/tree/SkilLab-Lingo-V1) installed or checked out next to RAID, the interview runs in Hindi, Hinglish, Spanish, Tamil, Bengali or Arabic. `skillab-raid talk --language Hindi`, `"language": "Hindi"` over HTTP or `language` over MCP picks one. With `SKILLAB_LANGUAGE_ENGINE=on` it follows the language of the first answer instead. The questions are written in that language, and RAID reads the answers as they are, so nothing goes through English. Without Lingo, or with the setting off, nothing changes.
+With [SkilLab-Lingo](https://github.com/spiderth0n/SkilLab-Lingo/tree/SkilLab-Lingo-V1) installed or checked out next to RAID, the interview can run in Hindi, Spanish, Tamil or Arabic, and in Bengali or Hinglish only when you name that language. `skillab-raid talk --language Hindi`, `"language": "Hindi"` over HTTP or `language` over MCP picks one. With `SKILLAB_LANGUAGE_ENGINE=on` it follows the language of the first answer instead, but it does not switch automatically to Bengali or Hinglish, which are recognized but not supported yet. The questions are written in that language, and RAID reads the answers as they are, so nothing goes through English. Without Lingo, or with the setting off, nothing changes.
 
 The lines and word lists are Lingo's; RAID only has the hook, in `native.py`.
 
@@ -125,7 +125,8 @@ RAID asks before the first question, and a no ends it. The answers stay in memor
 - A real person. The tests use a scripted shop owner and random answers.
 - Ved's microphone and speaker. The chain test uses Ved's real interview code with typed text.
 - A real VM. The chain test uses Firebox's fake backend, which writes to a folder, because the machine I built this on has no KVM.
-- Languages other than English. The rules only know English.
+- A native speaker. I wrote the lines in the other languages, and nobody who grew up with one has checked them.
+- Rewording with `--model` in another language. It stays off there.
 
 ## Tests
 

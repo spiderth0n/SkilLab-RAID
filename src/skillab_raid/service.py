@@ -57,9 +57,9 @@ class Service:
                 out["router"] = f"not loaded: {exc}"
         return out
 
-    def ved_turn(self, text: str = "", session_id: str | None = None) -> dict[str, Any]:
+    def ved_turn(self, text: str = "", session_id: str | None = None, language: str | None = None) -> dict[str, Any]:
         """The only door Ved uses. It gets a line to say and whether to stop: no checklist, no confidence, no topic."""
-        reply = self.answer(session_id, text) if session_id else self.start()
+        reply = self.answer(session_id, text) if session_id else self.start(language=language)
         return {k: reply[k] for k in ("session_id", "say", "done")}
 
     def status(self, session_id: str) -> dict[str, Any]:
