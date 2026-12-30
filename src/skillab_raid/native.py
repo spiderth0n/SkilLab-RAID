@@ -58,6 +58,8 @@ def heard(text: str) -> Any | None:
     """The pack for the language of this answer, or None when it is English, unclear or has no interview yet."""
     lingo = engine()
     code = lingo.le.detect(text)["code"] if lingo else None
+    if code in getattr(lingo.le, "UNSUPPORTED", ()) if lingo else False:
+        return None     # Bengali and Hinglish are recognized but not supported yet: the interview stays as it is
     return _use(lingo, code) if code in (lingo.languages() if lingo else ()) else None
 
 
