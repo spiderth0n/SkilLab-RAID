@@ -1,4 +1,4 @@
-"""skillab-raid: talk, serve, mcp, check."""
+"""skillab-raid: talk, resume, serve, mcp, check."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import argparse
 import json
 import sys
 from pathlib import Path
+from typing import Any
 
 from .bridge import StyleTwinMissing
 from .hallucination_fix import fix
@@ -53,6 +54,29 @@ def talk(a: argparse.Namespace) -> int:
     return 0
 
 
+def resume(a: argparse.Namespace) -> int:
+    from . import resume_decryptor as rd
+
+    if not a.authorized:
+        print(rd.ask_text())
+        return 3
+    data: Any = sys.stdin.buffer.read() if a.file == "-" else a.file
+    res = rd.decrypt(data, authorized=True, fetch=not a.offline, filename="" if a.file == "-" else a.file)
+    seed = res["seed"]
+    if a.out:
+        Path(a.out).write_text(json.dumps(seed, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(json.dumps(seed, indent=2, ensure_ascii=False) if a.json else res["say"])
+    if a.out and not a.json:
+        print(f"Saved to {a.out}")
+    if a.router_url:
+        try:
+            deliver(seed, a.router_url)
+            print("Loaded into the Router, waiting for your review.")
+        except (OSError, ValueError) as exc:
+            print(f"The Router did not take it: {exc}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="skillab-raid", description="An interview that learns how you work, for people new to AI.")
     sub = ap.add_subparsers(dest="cmd")
@@ -65,6 +89,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--model", help="reword questions with a Router provider, for example ollama:qwen2.5:1.5b")
     p.add_argument("--seed", type=int, help="repeat the same choice of questions (for tests)")
     p.add_argument("--yes", action="store_true", help="the person has already agreed")
+    p = sub.add_parser("resume", help="Resume Decryptor: a resume (text, PDF or DOCX) into a style-twin seed profile")
+    p.add_argument("file", help="the resume file, or - for resume text on stdin")
+    p.add_argument("--authorized", action="store_true", help="you, the requester, confirm you are authorized to process this resume")
+    p.add_argument("--offline", action="store_true", help="do not read the links listed on the resume")
+    p.add_argument("--out", help="where to save the seed profile")
+    p.add_argument("--json", action="store_true", help="print the seed profile as JSON")
+    p.add_argument("--router-url", help="load the result into this Router, for example http://127.0.0.1:8788")
     p = sub.add_parser("serve", help="HTTP API, also what Ved talks to")
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--port", type=int, default=8791)
@@ -79,6 +110,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if a.cmd == "talk":
             return talk(a)
+        if a.cmd == "resume":
+            return resume(a)
         if a.cmd == "serve":
             from .http_api import make_server
             from .service import Service

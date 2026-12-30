@@ -72,11 +72,11 @@ The traits come from fixed word rules, so they can miss a meaning. That is why t
 
 | Door | How |
 |---|---|
-| Command line | `skillab-raid talk` |
+| Command line | `skillab-raid talk`, `skillab-raid resume FILE --authorized` |
 | Ved | `skillab-raid serve`, then `ved interview` (`--voice` to speak) |
 | HTTP | `skillab-raid serve`, then `POST /v1/interviews` and `POST /v1/interviews/{id}/answers` |
-| MCP | `skillab-raid mcp`: `raid_start`, `raid_answer`, `raid_status`, `raid_seed`, `raid_forget`, `raid_check` |
-| Python | `from skillab_raid import Interview` |
+| MCP | `skillab-raid mcp`: `raid_start`, `raid_answer`, `raid_status`, `raid_seed`, `raid_forget`, `raid_check`, `raid_resume_decryptor` |
+| Python | `from skillab_raid import Interview, decrypt_resume` |
 
 ~~~python
 from skillab_raid import Interview
@@ -91,6 +91,30 @@ seed = iv.seed()
 `skillab-raid talk --router-url http://127.0.0.1:8788` loads the result into a running Router. The HTTP server listens on this machine only; for any other address I made `SKILLAB_RAID_KEY` required.
 
 It needs no model. `--model ollama:qwen2.5:1.5b` lets one reword the questions through the Router's providers, and a rewrite that adds a single new word is thrown away.
+
+## Resume Decryptor
+
+Resume Decryptor turns a resume (text, PDF or DOCX) into a style-twin seed profile. It reads the resume and only the public profile links written on it: no logins, nothing behind a wall, no other links, and it follows robots.txt. Before it reads anything, the requester confirms once that they are authorized to process the resume. Every trait names where it came from, a resume line or a listed link. The seed is the existing modulator's own output, with the placeholder proficiency scorer unchanged.
+
+~~~bash
+skillab-raid resume jordan.pdf --authorized            # prints the profile and the next options
+skillab-raid resume jordan.docx --authorized --offline --out seed.json
+~~~
+
+~~~python
+from skillab_raid import decrypt_resume
+
+result = decrypt_resume("jordan.txt", authorized=True, fetch=False)
+seed = result["seed"]
+~~~
+
+Over HTTP it is `POST /v1/resume-decryptor` with `{"authorized": true, "text": "..."}`, and over MCP it is the tool `raid_resume_decryptor`. Without the confirmation, every door asks for it and reads nothing.
+
+## In the person's own language
+
+With [SkilLab-Lingo](https://github.com/spiderth0n/SkilLab-Lingo/tree/SkilLab-Lingo-V1) installed or checked out next to RAID, the interview runs in Hindi, Hinglish, Spanish, Tamil, Bengali or Arabic. `skillab-raid talk --language Hindi`, `"language": "Hindi"` over HTTP or `language` over MCP picks one. With `SKILLAB_LANGUAGE_ENGINE=on` it follows the language of the first answer instead. The questions are written in that language, and RAID reads the answers as they are, so nothing goes through English. Without Lingo, or with the setting off, nothing changes.
+
+The lines and word lists are Lingo's; RAID only has the hook, in `native.py`.
 
 ## What is kept
 

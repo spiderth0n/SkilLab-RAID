@@ -7,6 +7,7 @@ GET  /v1/interviews/{id}/seed        the seed profile, once finished
 DELETE /v1/interviews/{id}           forget the answers
 POST /v1/ved/turn                    {"session_id"?, "text"?} -> {"session_id", "say", "done"}
 POST /v1/check                       a record for Hallucination Fix
+POST /v1/resume-decryptor            {"authorized": bool, "text" | "content_base64" + "filename", "fetch"?: bool, "pages"?: {url: text}}
 GET  /healthz
 
 It listens on 127.0.0.1. For any other address SKILLAB_RAID_KEY must be set, and callers send it as a Bearer token.
@@ -71,6 +72,13 @@ def make_server(service: Service, host: str = "127.0.0.1", port: int = 8791) -> 
                         return self._send(200, service.start(b.get("consent") is True, threshold=b.get("threshold"), max_questions=b.get("max_questions")))
                     if path == "/v1/ved/turn":
                         return self._send(200, service.ved_turn(str(b.get("text") or ""), b.get("session_id")))
+                    if path == "/v1/resume-decryptor":
+                        from . import resume_decryptor as rd
+                        if b.get("authorized") is not True:
+                            return self._send(200, {"status": "needs_authorization", "say": rd.ask_text(), "next_options": rd.NEXT_ASK})
+                        data = rd.from_base64(b["content_base64"]) if b.get("content_base64") else str(b.get("text") or "")
+                        return self._send(200, rd.decrypt(data, authorized=True, fetch=b.get("fetch") is True, filename=str(b.get("filename") or ""),
+                                                          pages=b.get("pages") if isinstance(b.get("pages"), dict) else None))
                     if path == "/v1/check":
                         return self._send(200, service.check(b))
                     if one and one[2] == "/answers":
@@ -79,7 +87,7 @@ def make_server(service: Service, host: str = "127.0.0.1", port: int = 8791) -> 
                     return self._send(200, service.seed(one[1]) if one[2] else service.status(one[1]))
                 elif one and self.command == "DELETE" and not one[2]:
                     return self._send(200, service.forget(one[1]))
-                return self._send(404, {"error": "no such address", "next_options": ["POST /v1/interviews", "POST /v1/ved/turn"]})
+                return self._send(404, {"error": "no such address", "next_options": ["POST /v1/interviews", "POST /v1/ved/turn", "POST /v1/resume-decryptor"]})
             except KeyError as exc:
                 return self._send(404, {"error": str(exc.args[0]), "next_options": ["POST /v1/interviews"]})
             except (ValueError, TypeError) as exc:
