@@ -18,10 +18,11 @@ import secrets
 from typing import Any
 
 from . import answers as read
+from . import native
 from .bridge import dimensions, styletwin
 from .checklist import BRIDGE, BY_ID, SKILLS, STYLE, TOPICS, Topic
 from .confidence import Confidence
-from .questions import build, build_conflict
+from .questions import CONFLICT, FOLLOW_UPS, build, build_conflict
 
 THRESHOLD, HARD_CAP, PHASE_CAP, PHASE_TARGET, MAX_SKIPS = 0.80, 30, 10, 0.77, 5
 SOURCE = "raid-interview"
@@ -35,11 +36,13 @@ LEADS = ("Thanks.", "Got it.", "Okay.", "I see.", "That helps.", "Understood.")
 
 class Interview:
     def __init__(self, *, threshold: float = THRESHOLD, max_questions: int = HARD_CAP, seed: int | None = None, home: str | None = None,
-                 rewriter: Any = None) -> None:
+                 rewriter: Any = None, language: str | None = None) -> None:
         if not 0 < threshold < 1:
             raise ValueError("threshold must be between 0 and 1")
         if not 1 <= max_questions <= HARD_CAP:
             raise ValueError(f"max_questions must be from 1 to {HARD_CAP}")
+        self.pack = native.named(language)      # the person's language, when it is not English
+        self._listening = self.pack is None and (language or "auto").strip().lower() == "auto" and native.switched_on(language)
         self.id = "raid-" + secrets.token_hex(5)
         self.threshold, self.max_questions, self.home, self.rewriter = threshold, max_questions, home, rewriter
         self.rng = random.Random(secrets.randbits(32) if seed is None else seed)
@@ -69,25 +72,39 @@ class Interview:
     def start(self, consent: bool = False) -> dict[str, Any]:
         """Ask for permission, or begin at once when the caller already has it."""
         styletwin()                     # fail now, not after twenty answers
+        hello = self._line("hello", HELLO + (" You can answer in your own language." if self._listening else ""))
         if self.state != "new":
-            return self._reply(self.questions[-1]["text"] if self.questions else HELLO)
+            return self._reply(self.questions[-1]["text"] if self.questions else hello)
         self.state = "consent"
-        return self._begin() if consent else self._reply(HELLO)
+        return self._begin() if consent else self._reply(hello)
+
+    def _line(self, key: str, english: str) -> str:
+        return self.pack.say[key] if self.pack else english
+
+    def _hear(self, text: str) -> None:
+        """Move to the person's language at the first answer that shows it."""
+        if self._listening and (pack := native.heard(text)):
+            self.pack, self._listening = pack, False
+
+    def _is(self, what: str, text: str, english: bool) -> bool:
+        return english or bool(self.pack and getattr(self.pack, what)(text))
 
     def answer(self, text: str) -> dict[str, Any]:
         text = (text or "").strip()
         if self.state == "new":
             return self.start()
         if self.done:
-            return self._reply("We have already finished. " + self._closing())
+            return self._reply(self._line("finished", "We have already finished.") + " " + self._closing())
+        self._hear(text)
+        stop, yes, no = self._is("stop", text, bool(read.STOP.match(text))), self._is("yes", text, bool(YES.search(text))), self._is("no", text, bool(NO.search(text)))
         if self.state == "consent":
-            if read.STOP.match(text) or (NO.search(text) and not YES.match(text)):
+            if stop or (no and not (yes if self.pack else YES.match(text))):
                 self.state, self.stop_reason = "declined", "no permission"
-                return self._reply("That is fine. I have not kept anything.")
-            return self._begin() if YES.search(text) else self._reply("Sorry, I did not catch that. Is it all right to begin? Yes or no.")
+                return self._reply(self._line("declined", "That is fine. I have not kept anything."))
+            return self._begin() if yes else self._reply(self._line("sorry", "Sorry, I did not catch that. Is it all right to begin? Yes or no."))
         if not text:
-            return self._reply("I did not hear anything. " + self.questions[-1]["text"])
-        if read.STOP.match(text):
+            return self._reply(self._line("unheard", "I did not hear anything.") + " " + self.questions[-1]["text"])
+        if stop:
             return self._finish("stopped by the person")
         self._learn(text)
         if self.confidence.overall >= self.threshold:
@@ -96,21 +113,21 @@ class Interview:
             return self._finish("question limit")
         if self._skips >= MAX_SKIPS:
             return self._finish("nothing more to say")
-        return self._ask(self.rng.choice(LEADS) + " ")
+        return self._ask(self.rng.choice(self.pack.leads if self.pack else LEADS) + " ")
 
     def _begin(self) -> dict[str, Any]:
         rec = styletwin().capture.ConsentStore(self.home).grant(SOURCE, [f"session/{self.id}"], purpose="build my style profile from an interview")
         self.consent_id, self.state = rec.consent_id, "asking"
-        return self._ask("Good. ")
+        return self._ask(self._line("good", "Good.") + " ")
 
     def _finish(self, reason: str) -> dict[str, Any]:
         self.state, self.stop_reason = "done", reason
-        return self._reply("Thank you, that is all I need. " + self._closing())
+        return self._reply(self._line("thanks", "Thank you, that is all I need.") + " " + self._closing())
 
     def _closing(self) -> str:
         if self.state == "declined":
-            return "Nothing was kept."
-        return "Your starting profile is ready. You can look at it, change anything in it, or have it deleted."
+            return self._line("nothing", "Nothing was kept.")
+        return self._line("ready", "Your starting profile is ready. You can look at it, change anything in it, or have it deleted.")
 
     def _reply(self, say: str) -> dict[str, Any]:
         opts = {"consent": ["yes", "no"], "asking": ["answer in your own words", "say skip", "say stop"], "declined": ["start again another time"],
@@ -122,13 +139,13 @@ class Interview:
         text, self.personal_data_checked = styletwin().capture.boundary.redact_personal(text)
         q, topic = self.questions[-1], self._topic
         assert topic is not None
-        aid, skipped = f"a{len(self.answers) + 1}", bool(read.SKIP.match(text))
+        aid, skipped = f"a{len(self.answers) + 1}", self._is("skip", text, bool(read.SKIP.match(text)))
         self.answers[aid] = text
         self._skips = self._skips + 1 if skipped else 0
         q["answer_id"] = aid
-        got = [] if skipped else read.slots(aid, text)
+        got = [] if skipped else read.slots(aid, text, self.pack)
         now = _dt.datetime.now(_dt.UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
-        sigs = [] if skipped else read.signals(topic.kind, aid, text, self.id, self.consent_id, now)
+        sigs = [] if skipped else read.signals(topic.kind, aid, text, self.id, self.consent_id, now, self.pack)
         if topic.id.startswith("conflict-") and sigs:   # the person chose: older signals of that kind no longer count
             self.signals = [s for s in self.signals if s["kind"] != topic.kind]
         self.pool += got
@@ -158,8 +175,12 @@ class Interview:
                 a, b = list(quotes.values())[:2]
                 base = next(t for t in TOPICS if t.kind == kind)
                 self._topic = Topic(f"conflict-{kind}", BRIDGE, base.dims, base.plain, kind=kind)
-                return build_conflict(kind, BRIDGE, a, b, base.plain[-1], self.answers, len(self.questions) + 1)
+                return build_conflict(kind, BRIDGE, a, b, self._native(base).plain[-1], self.answers, len(self.questions) + 1,
+                                      self.pack.conflict if self.pack else CONFLICT)
         return None
+
+    def _native(self, topic: Topic) -> Topic:
+        return native.topic(self.pack, topic) if self.pack else topic
 
     def _ask(self, lead: str) -> dict[str, Any]:
         self._advance()
@@ -175,7 +196,8 @@ class Interview:
             self._topic = max(left, key=lambda t: self.confidence.gain(t) * (1 + 0.3 * self.rng.random()) * (1.6 if t.core else 1)
                               * (1.2 if any("{" + n + "}" in a for a in t.anchored for n in live) else 1))
             wordings = {x.get("template") or x.get("base_template", "") for x in self.questions}
-            q = build(self._topic, self.answers, self.pool, self._used, wordings, self.rng, len(self.questions) + 1, self.rewriter)
+            q = build(self._native(self._topic), self.answers, self.pool, self._used, wordings, self.rng, len(self.questions) + 1, None if self.pack else self.rewriter,
+                      self.pack.follow_ups if self.pack else FOLLOW_UPS)
         self._used |= {s["text"].lower() for s in q["slots"]}
         self.questions.append(q)
         return self._reply(lead + q["text"])
@@ -185,7 +207,7 @@ class Interview:
         """For the program that runs RAID, not for the voice in front: Ved never gets this."""
         return {"session_id": self.id, "status": self.state, "phase": self.phase, "answers": len(self.answers), "by_phase": dict(self.count),
                 "confidence": self.confidence.overall, "by_dimension": self.confidence.by_dimension(), "threshold": self.threshold,
-                "stop_reason": self.stop_reason, "personal_data_checked": self.personal_data_checked, "note": "RAID's own stopping estimate, not the official proficiency score",
+                "language": self.pack.code if self.pack else "en", "stop_reason": self.stop_reason, "personal_data_checked": self.personal_data_checked, "note": "RAID's own stopping estimate, not the official proficiency score",
                 "next_options": self._reply("")["next_options"]}
 
     def seed(self) -> dict[str, Any]:
@@ -198,7 +220,7 @@ class Interview:
 
     def record(self) -> dict[str, Any]:
         """Questions, answers and seed for Hallucination Fix. It holds the raw answers, so it is never saved by RAID."""
-        return {"answers": [{"id": k, "text": v} for k, v in self.answers.items()], "questions": self.questions, "rules": read.rule_table(),
+        return {"answers": [{"id": k, "text": v} for k, v in self.answers.items()], "questions": self.questions, "rules": read.rule_table(self.pack),
                 "seed": self.seed() if self.state == "done" else None}
 
 

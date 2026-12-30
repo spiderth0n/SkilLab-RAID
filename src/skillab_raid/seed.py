@@ -30,14 +30,14 @@ def keywords(pool: list[dict[str, Any]]) -> list[str]:
 
 def assemble(iv: Any) -> dict[str, Any]:
     st = styletwin()
-    rules = read.rule_table()
+    rules = read.rule_table(iv.pack)
     raw = {"signals": iv.signals, "personal_keywords": keywords(iv.pool)}
     clean, findings, held = fix_seed(raw, iv.answers, rules)
     seed = {**st.modulator.modulate(clean["signals"]), "signals": clean["signals"], "personal_keywords": clean["personal_keywords"],
             "confidence_score": iv.confidence.overall}
     seed["status"] = "seed"
     seed["raid"] = {"session_id": iv.id, "answers": len(iv.answers), "by_phase": dict(iv.count), "stop_reason": iv.stop_reason,
-                    "threshold": iv.threshold, "confidence_by_dimension": iv.confidence.by_dimension(),
+                    "threshold": iv.threshold, "language": iv.pack.code if iv.pack else "en", "confidence_by_dimension": iv.confidence.by_dimension(),
                     "confidence_note": "RAID's stopping heuristic; the official figures are in proficiency_vector",
                     "hallucination_fix": {"findings": len(findings), "quarantined": len(held)}}
     _again, left, _ = fix_seed(seed, iv.answers, rules)

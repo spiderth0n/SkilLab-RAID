@@ -7,6 +7,7 @@ is a position in the answer, never a copy of it.
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 from typing import Any
 
 from .hallucination_fix import claimable, find_claimable
@@ -89,7 +90,7 @@ def _slot(slot: str, answer_id: str, text: str, start: int, end: int) -> dict[st
     return {"slot": slot, "text": text[start:end], "answer_id": answer_id, "start": start, "end": end}
 
 
-def slots(answer_id: str, text: str) -> list[dict[str, Any]]:
+def slots(answer_id: str, text: str, pack: Any = None) -> list[dict[str, Any]]:
     """What may be quoted back later: tools, own words and one short first-person clause."""
     out: list[dict[str, Any]] = []
     for m in _TOOL.finditer(text):
@@ -101,10 +102,15 @@ def slots(answer_id: str, text: str) -> list[dict[str, Any]]:
             out.append(_slot("tool", answer_id, text, *m.span()))
     spans = [m.span(1) for m in _QUOTED.finditer(text)] + [m.span() for m in _CAPS.finditer(text) if m.group() not in _NOT_TERM]
     spans += [m.span(1) for m in _MEANS.finditer(text) if m.group(1).lower() not in _FILLER]
+    if pack:
+        out += [_slot("tool", answer_id, text, s, e) for s, e in pack.tools(text) if claimable(text, s, e)]
     tools = [(s["start"], s["end"]) for s in out]
     for s, e in dict.fromkeys(spans):
         if claimable(text, s, e) and not _PLACEHOLDER.search(text[s:e]) and len(text[s:e].split()) <= 3 and not any(a <= s < b for a, b in tools):
             out.append(_slot("term", answer_id, text, s, e))
+    if pack:
+        own = pack.quote(text)
+        return out + ([_slot("quote", answer_id, text, *own)] if own and claimable(text, *own) else [])
     for m in _FIRST_PERSON.finditer(text):
         s, e = m.span()
         words = text[s:e].split()
@@ -118,14 +124,14 @@ def slots(answer_id: str, text: str) -> list[dict[str, Any]]:
     return out
 
 
-def signals(kind: str | None, answer_id: str, text: str, session_id: str, consent_id: str, at: str) -> list[dict[str, Any]]:
+def signals(kind: str | None, answer_id: str, text: str, session_id: str, consent_id: str, at: str, pack: Any = None) -> list[dict[str, Any]]:
     """The one label with the most support in this answer, as a StyleSignal dict (at most one per answer)."""
     from .bridge import styletwin
 
     if not kind:
         return []
     hits = {}
-    for label, rule in RULES[kind].items():
+    for label, rule in (_rules(pack) if pack else RULES)[kind].items():
         found = [m.span() for m in re.finditer(rule, text, re.I) if claimable(text, *m.span())]
         if found:
             hits[label] = found
@@ -140,9 +146,14 @@ def signals(kind: str | None, answer_id: str, text: str, session_id: str, consen
     return [sig.to_dict()]
 
 
-def rule_table() -> dict[str, str]:
+@lru_cache(maxsize=16)
+def _rules(pack: Any) -> dict[str, dict[str, str]]:
+    return pack.rules(RULES)
+
+
+def rule_table(pack: Any = None) -> dict[str, str]:
     """RULES in the flat form Hallucination Fix takes, so labels can be checked against their evidence again."""
-    return {f"{k}:{v}": r for k, rows in RULES.items() for v, r in rows.items()}
+    return {f"{k}:{v}": r for k, rows in (_rules(pack) if pack else RULES).items() for v, r in rows.items()}
 
 
 __all__ = ["RULES", "SKIP", "STOP", "find_claimable", "rule_table", "signals", "slots"]
