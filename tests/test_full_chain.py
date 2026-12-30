@@ -9,6 +9,7 @@ import importlib.util
 import json
 import os
 import socket
+import sys
 import threading
 import time
 import urllib.request
@@ -26,6 +27,9 @@ def _ved():
     for p in (os.environ.get("SKILLAB_VED_PATH"), ROOT.parent / "SkilLab-Ved", ROOT.parent / "Ved"):
         f = Path(p or "missing") / "src" / "ultron" / "speech" / "raid_interview.py"
         if f.is_file():
+            src = str(f.parents[2])
+            if src not in sys.path:
+                sys.path.append(src)  # the module imports other ultron modules
             spec = importlib.util.spec_from_file_location("ved_raid_interview", f)
             mod = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(mod)
