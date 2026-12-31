@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, SkilLab-RAID-V1]
+    branches: [main, SkilLab-RAID-V1, SkilLab-RAID-V2]
   pull_request:
   workflow_dispatch:
 
@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: spiderth0n/SkilLab
-          ref: SkilLabV1
+          ref: SkilLabV2
           path: root
       - uses: actions/setup-python@v5
         with:
@@ -37,7 +37,7 @@ jobs:
         run: skillab-raid --help
 
   chain:
-    name: Ved to Firebox, on the V1 branches
+    name: Ved to Firebox, on the V2 branches
     runs-on: ubuntu-latest
     env:
       SKILLAB_RAID_REQUIRE_CHAIN: "1"
@@ -49,17 +49,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
-        with: { repository: spiderth0n/SkilLab, ref: SkilLabV1, path: root }
+        with: { repository: spiderth0n/SkilLab, ref: SkilLabV2, path: root }
       - uses: actions/checkout@v4
-        with: { repository: spiderth0n/SkilLab-Router, ref: SkilLab-Router-V1, path: router }
+        with: { repository: spiderth0n/SkilLab-Router, ref: SkilLab-Router-V2, path: router }
       - uses: actions/checkout@v4
-        with: { repository: spiderth0n/SkilLab-Firebox, ref: SkilLab-Firebox-V1, path: firebox }
+        with: { repository: spiderth0n/SkilLab-Firebox, ref: SkilLab-Firebox-V2, path: firebox }
       - uses: actions/checkout@v4
-        with: { repository: spiderth0n/SkilLab-Ved, ref: SkilLab-Ved-V1, path: ved }
+        with: { repository: spiderth0n/SkilLab-Ved, ref: SkilLab-Ved-V2, path: ved }
       - uses: actions/checkout@v4
-        with: { repository: spiderth0n/SkilLab-SKILLS, ref: SkilLab-SKILLS-V1, path: skills }
+        with: { repository: spiderth0n/SkilLab-SKILLS, ref: SkilLab-SKILLS-V2, path: skills }
       - uses: actions/checkout@v4
-        with: { repository: spiderth0n/SkilLab-Lingo, ref: SkilLab-Lingo-V1, path: lingo }
+        with: { repository: spiderth0n/SkilLab-Lingo, ref: SkilLab-Lingo-V2, path: lingo }
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
