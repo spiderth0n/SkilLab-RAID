@@ -1,15 +1,17 @@
 # SkilLab-RAID
 
+> **V2 documentation** for branch `SkilLab-RAID-V2`. Stable core is `main`; V2 changes reach it only through pull requests. See [SkilLab branches](https://github.com/spiderth0n/SkilLab/blob/SkilLabV2/docs/BRANCHES.md) and [installation on every OS](https://github.com/spiderth0n/SkilLab/blob/SkilLabV2/docs/INSTALL.md).
+
 I built RAID for people who have never used an AI. It asks them about twenty short questions about how they already work, on paper or on a screen, and turns the answers into a starting profile that the rest of SkilLab can use. They never have to know what a prompt is.
 
-**Status: V1, on the branch `SkilLab-RAID-V1`.** `main` holds only a stub.
+**Status: V2, on the branch `SkilLab-RAID-V2`.** Stable `main` contains the earlier RAID implementation, including Resume Decryptor.
 
 ## Try it
 
-I kept RAID free of dependencies, but it needs the style-twin code from [root SkilLab](https://github.com/spiderth0n/SkilLab/tree/SkilLabV1), because I didn't want a second copy of the modulator. The simplest way is to clone root with its parts:
+I kept RAID free of dependencies, but it needs the style-twin code from [root SkilLab](https://github.com/spiderth0n/SkilLab/tree/SkilLabV2), because I didn't want a second copy of the modulator. The simplest way is to clone root with its parts:
 
 ~~~bash
-git clone -b SkilLabV1 --recurse-submodules https://github.com/spiderth0n/SkilLab.git
+git clone -b SkilLabV2 --recurse-submodules https://github.com/spiderth0n/SkilLab.git
 cd SkilLab
 pip install -e raid
 skillab-raid talk
@@ -63,7 +65,7 @@ A question like "how do you use Excel for that?" is wrong if nobody mentioned Ex
 
 - every question stores its topic, and for each quoted word, the answer it came from;
 - a word is only quoted if the person said it about themselves. "I don't use Excel" and "my sister uses QuickBooks" don't count;
-- each question and the final profile go through [Hallucination Fix](https://github.com/spiderth0n/SkilLab-SKILLS/tree/SkilLab-SKILLS-V1/skills/sentinel/meta/hallucination-fix). An invented question is replaced by the plain one, and an invented trait or keyword is quarantined;
+- each question and the final profile go through [Hallucination Fix](https://github.com/spiderth0n/SkilLab-SKILLS/tree/SkilLab-SKILLS-V2/skills/sentinel/meta/hallucination-fix). An invented question is replaced by the plain one, and an invented trait or keyword is quarantined;
 - `tests/test_no_invented_facts.py` fails if any of this stops being true.
 
 The traits come from fixed word rules, so they can miss a meaning. That is why the person reviews the profile before anything uses it.
@@ -112,7 +114,10 @@ Over HTTP it is `POST /v1/resume-decryptor` with `{"authorized": true, "text": "
 
 ## In the person's own language
 
-With [SkilLab-Lingo](https://github.com/spiderth0n/SkilLab-Lingo/tree/SkilLab-Lingo-V1) installed or checked out next to RAID, the interview can run in Hindi, Spanish, Tamil or Arabic, and in Bengali or Hinglish only when you name that language. `skillab-raid talk --language Hindi`, `"language": "Hindi"` over HTTP or `language` over MCP picks one. With `SKILLAB_LANGUAGE_ENGINE=on` it follows the language of the first answer instead, but it does not switch automatically to Bengali or Hinglish, which are recognized but not supported yet. The questions are written in that language, and RAID reads the answers as they are, so nothing goes through English. Without Lingo, or with the setting off, nothing changes.
+With [SkilLab-Lingo](https://github.com/spiderth0n/SkilLab-Lingo/tree/SkilLab-Lingo-V2) installed or checked out next to RAID, the interview can run in Hindi, Spanish, Tamil, Arabic or Bengali, and in Hinglish when you name that language.
+`skillab-raid talk --language Hindi`, `"language": "Hindi"` over HTTP or `language` over MCP picks one.
+With `SKILLAB_LANGUAGE_ENGINE=on` it follows the language of the first answer instead, but it does not switch automatically to Hinglish, which goes through Polyglot.
+RAID uses Lingo's interview lines, which currently cover those languages; Lingo's newer Gujarati and Marathi packs do not add RAID interview lines. The questions are written in that language, and RAID reads the answers as they are, so nothing goes through English. Without Lingo, or with the setting off, nothing changes.
 
 The lines and word lists are Lingo's; RAID only has the hook, in `native.py`.
 
@@ -135,7 +140,7 @@ pip install -e ".[dev]"
 pytest
 ~~~
 
-The full-chain test also needs SkilLab-Router and SkilLab-Firebox installed and a SkilLab-Ved checkout, and is skipped without them. CI runs it on the V1 branches.
+The full-chain test also needs SkilLab-Router and SkilLab-Firebox installed and a SkilLab-Ved checkout, and is skipped without them. CI runs it on the V1, V2 and main branches.
 
 ## Licence
 
